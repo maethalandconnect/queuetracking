@@ -1,0 +1,1534 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ระบบติดตามสถานะคิวบริการ - สำนักงานที่ดินจังหวัดลำปาง สาขาแม่ทะ</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&display=swap');
+    body { 
+      font-family: 'Sarabun', sans-serif; 
+      -webkit-tap-highlight-color: transparent;
+    }
+    .custom-gradient {
+      background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    }
+  </style>
+</head>
+<body class="custom-gradient text-slate-800 min-h-screen flex flex-col justify-between relative">
+
+  <div class="w-full max-w-md mx-auto px-4 py-6 sm:py-8">
+    
+    <div class="text-center mb-6">
+      <div class="inline-block mb-3 p-1 bg-white rounded-full shadow-md border border-slate-100">
+        <img src="https://lh3.googleusercontent.com/d/1otVE5sB-z8TCS7nmC9tZABbuJiwY_UKl" 
+             alt="ตราสัญลักษณ์กรมที่ดิน" 
+             class="h-20 w-20 sm:h-24 sm:w-24 object-contain mx-auto"
+             onerror="this.onerror=null; this.src='https://raw.githubusercontent.com/FortAwesome/Font-Awesome/master/svgs/solid/map-location-dot.svg';">
+      </div>
+      <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">ระบบติดตามสถานะคิวบริการ</h1>
+      <p class="text-xs font-medium text-slate-500 mt-1">สำนักงานที่ดินจังหวัดลำปาง สาขาแม่ทะ</p>
+    </div>
+
+    <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200/60 mb-5">
+      <!-- แถบแสดงคิวที่ระบบจดจำไว้ -->
+      <div id="rememberedQueueBanner" class="hidden mb-3 bg-indigo-50 border border-indigo-200/80 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 text-indigo-800 font-bold truncate">
+          <i class="fa-solid fa-bookmark text-indigo-600"></i>
+          <span>จดจำคิวของท่าน: <strong id="rememberedQueueLabel" class="text-indigo-950 underline">-</strong></span>
+        </div>
+        <button type="button" onclick="forgetSavedQueue()" class="text-[11px] font-bold text-slate-500 hover:text-red-600 bg-white px-2 py-0.5 rounded-lg border border-slate-200 transition shrink-0 cursor-pointer">
+          ล้างคิวที่จำไว้
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div class="relative w-full">
+          <i class="fa-solid fa-ticket absolute left-4 top-3.5 text-slate-400 text-sm"></i>
+          <input type="text" id="queueField" placeholder="กรอกหมายเลขคิว (เช่น 3004 หรือ 2Z003)" 
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-3 text-base font-bold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:bg-white focus:border-transparent transition"
+            onkeypress="if(event.key === 'Enter') triggerSearch()">
+        </div>
+        
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button onclick="triggerSearch()" class="w-full bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-semibold px-5 py-3 rounded-xl transition shadow-md shadow-indigo-200 flex items-center justify-center gap-2 cursor-pointer text-sm">
+            <i class="fa-solid fa-magnifying-glass"></i> ตรวจสอบสถานะ
+          </button>
+          
+          <a id="dolScreenBtn" href="https://elands.dol.go.th/QueueOnlineServer/queue/532" target="_blank" rel="noopener noreferrer" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-semibold px-5 py-3 rounded-xl transition shadow-md shadow-emerald-200 flex items-center justify-center gap-2 cursor-pointer text-sm text-center decoration-none">
+            <i class="fa-solid fa-rectangle-list"></i> แสดงหน้าจอคิว
+          </a>
+        </div>
+
+        <!-- แถบควบคุมเสียงพูดอ่านสถานะอัตโนมัติ -->
+        <div class="flex items-center justify-between gap-2 pt-0.5">
+          <button type="button" id="voiceToggleBtn" onclick="toggleVoiceAnnouncement()"
+            class="flex-1 bg-indigo-50/80 hover:bg-indigo-100/80 border border-indigo-200/80 text-indigo-800 text-xs font-bold py-2 px-3 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <i id="voiceToggleIcon" class="fa-solid fa-volume-high text-indigo-600"></i>
+            <span id="voiceToggleText">เสียงพูดแจ้งเตือน: เปิดอยู่</span>
+          </button>
+          <button type="button" onclick="testVoiceAnnouncement()"
+            class="bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-700 text-xs font-bold py-2 px-3 rounded-xl transition flex items-center justify-center gap-1.5 shrink-0 cursor-pointer">
+            <i class="fa-solid fa-play text-[10px] text-indigo-600"></i>
+            <span>ทดสอบเสียง</span>
+          </button>
+        </div>
+
+        <!-- ปุ่มเปิดรับการแจ้งเตือนบนอุปกรณ์ -->
+        <div id="notifPermissionBar" class="hidden pt-0.5">
+          <button type="button" onclick="requestBrowserNotificationPermission()"
+            class="w-full bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-xs font-bold py-2 px-3 rounded-xl transition flex items-center justify-center gap-2 cursor-pointer">
+            <i class="fa-solid fa-bell text-amber-600 animate-bounce"></i>
+            <span>เปิดรับการแจ้งเตือนบนหน้าจอเมื่อสถานะเปลี่ยน</span>
+          </button>
+        </div>
+      </div>
+      
+      <div class="mt-2.5 flex items-center justify-between text-[11px] text-slate-400 px-1 min-h-[16px]">
+        <span id="syncIndicator" class="hidden flex items-center gap-1 text-emerald-600 font-bold animate-pulse">
+          <i class="fa-solid fa-circle-dot text-[9px]"></i> เรียลไทม์อัตโนมัติ
+        </span>
+        <span id="timestamp" class="ml-auto font-medium"></span>
+      </div>
+    </div>
+
+    <div id="spinner" class="hidden text-center py-10 bg-white rounded-2xl border border-slate-100 shadow-sm mb-5">
+      <i class="fa-solid fa-circle-notch fa-spin text-2xl text-indigo-600 mb-2"></i>
+      <p class="text-xs font-medium text-slate-400">กำลังดึงข้อมูลสถานะคิวล่าสุด...</p>
+    </div>
+
+    <!-- การ์ดแสดงสถานะคิวที่เหลือและประวัติการเรียกจากกรมที่ดิน -->
+    <div id="queueMonitorCard" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200/70 overflow-hidden mb-5">
+      <div class="bg-slate-50/90 px-4 py-2 border-b border-slate-100 flex items-center justify-between text-[11px]">
+        <span class="font-bold text-slate-500 flex items-center gap-1.5">
+          <i class="fa-solid fa-satellite-dish text-indigo-500"></i> สถานะหน้าจอคิวกรมที่ดิน
+        </span>
+        <button type="button" onclick="toggleStreamDebug()" id="dolStreamBadge" title="แตะเพื่อดู/ซ่อนข้อมูลดิบจากสตรีม" class="inline-flex items-center gap-1 font-bold text-amber-600 cursor-pointer bg-transparent border-0 p-0">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span> กำลังเชื่อมต่อ...
+        </button>
+      </div>
+
+      <!-- กล่องแสดง Log ข้อมูลดิบจากสตรีม -->
+      <div id="streamDebugBox" class="hidden bg-slate-900 text-emerald-300 font-mono text-[10px] p-3 border-b border-slate-800 break-all max-h-36 overflow-y-auto">
+        <div class="flex items-center justify-between text-slate-400 mb-1">
+          <span>ข้อมูลล่าสุดจาก queue_stream/532:</span>
+          <button type="button" onclick="toggleStreamDebug()" class="text-[10px] text-slate-300 underline cursor-pointer bg-transparent border-0 p-0">ซ่อน</button>
+        </div>
+        <div id="streamDebugContent">เชื่อมต่อแล้ว รอรับข้อมูลคิวจากกรมที่ดิน...</div>
+      </div>
+
+      <div class="pt-5 pb-5 px-5 text-center border-b border-slate-100">
+        <span class="text-xs sm:text-sm font-medium text-slate-400 block">คิวของคุณ</span>
+        <div id="monUserQueue" class="text-4xl sm:text-5xl font-extrabold text-slate-800 tracking-tight mt-1">-</div>
+      </div>
+
+      <div class="py-5 px-5 text-center bg-white">
+        <div id="monRemainingText" class="text-xl sm:text-2xl font-bold text-emerald-600">รอเรียกคิวแรก</div>
+        <div class="text-xs sm:text-sm font-semibold text-slate-700 mt-1.5">
+          คิวล่าสุด: <span id="monLatestQueue">-</span>
+        </div>
+      </div>
+
+      <div class="h-2.5 bg-slate-100/80 border-y border-slate-200/50"></div>
+
+      <div class="p-5">
+        <div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
+          <span class="text-xs sm:text-sm font-semibold text-slate-500">ประวัติการเรียก (หมวดนี้)</span>
+          <span class="text-[10px] font-medium text-slate-400">เวลาเรียก • ระยะเวลาดำเนินการ • ช่อง</span>
+        </div>
+        <div id="monHistoryList" class="divide-y divide-slate-100 pt-1">
+          <div class="py-4 text-center text-xs text-slate-400">ยังไม่มีประวัติการเรียกคิวในหมวดนี้</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- การ์ดแสดงจุดบริการปัจจุบันและเส้นไทม์ไลน์ขั้นตอนทั้งหมด -->
+    <div id="timelineCard" class="hidden bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200/60 space-y-5">
+      <div class="flex justify-between items-center bg-slate-50 border border-slate-100 p-3.5 rounded-xl">
+        <div>
+          <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">หมายเลขคิวของท่าน</span>
+          <span id="lblQueue" class="text-xl sm:text-2xl font-black text-slate-900 leading-none"></span>
+        </div>
+        <div class="text-right">
+          <span id="lblCounter" class="text-xs font-bold text-indigo-600 bg-indigo-50/70 px-2.5 py-1.5 rounded-lg border border-indigo-100/60 inline-block"></span>
+        </div>
+      </div>
+
+      <div id="currentStationBox" class="p-4 rounded-2xl border-2 border-indigo-500 bg-indigo-50/50 text-center space-y-1.5">
+        <div class="flex items-center justify-center gap-2">
+          <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">จุดบริการปัจจุบันของท่าน</span>
+          <button type="button" onclick="replayCurrentStatusVoice()" title="ฟังเสียงอ่านสถานะปัจจุบันอีกครั้ง"
+            class="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 hover:text-indigo-800 bg-white border border-indigo-200 px-2 py-0.5 rounded-full shadow-2xs cursor-pointer transition">
+            <i class="fa-solid fa-volume-high text-[10px]"></i> ฟังเสียง
+          </button>
+        </div>
+        <div id="currentStationTitle" class="text-lg sm:text-xl font-black text-indigo-700 flex items-center justify-center gap-2">
+          <i class="fa-solid fa-bullhorn"></i> <span>ประชาสัมพันธ์</span>
+        </div>
+        <p id="currentStationDesc" class="text-xs text-slate-600 leading-relaxed">ตรวจสอบความถูกต้องครบถ้วนของเอกสารและคิวบริการ</p>
+        <div id="citizenCountdownBox" class="hidden pt-2">
+          <span class="inline-flex items-center gap-1.5 bg-white border border-indigo-200 text-indigo-700 text-xs font-extrabold px-3 py-1 rounded-full shadow-2xs">
+            <i class="fa-solid fa-hourglass-half animate-spin"></i>
+            เวลาดำเนินการโดยประมาณ: <span id="citizenCountdownText" class="font-mono">--:--</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="pt-1">
+        <div class="flex items-center gap-2 text-xs font-extrabold text-slate-700 mb-3.5 px-0.5">
+          <i class="fa-solid fa-timeline text-indigo-600"></i>
+          <span>ไทม์ไลน์ขั้นตอนการให้บริการ</span>
+        </div>
+        <div class="relative" id="stationStepsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="w-full text-center py-4 px-3 bg-slate-900 border-t border-slate-800 text-[11px] font-medium text-slate-400 tracking-wide mt-8">
+    <div class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+      <span class="inline-flex items-center gap-1.5">
+        <i class="fa-solid fa-copyright text-slate-500"></i>
+        <span>ผู้จัดทำ: สำนักงานที่ดินจังหวัดลำปาง สาขาแม่ทะ</span>
+      </span>
+      <span class="text-slate-600 hidden sm:inline">|</span>
+      <a href="tel:054289250" class="inline-flex items-center gap-1 text-slate-300 hover:text-white transition">
+        <i class="fa-solid fa-phone text-emerald-400 text-[10px]"></i>
+        <span>โทร. 0-5428-9250</span>
+      </a>
+    </div>
+  </footer>
+
+  <div id="customModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm transition-opacity">
+    <div class="bg-white rounded-2xl p-6 max-w-[320px] w-full mx-4 shadow-2xl transform scale-100 transition-transform">
+      <div id="modalIconBox" class="mx-auto flex items-center justify-center h-16 w-16 rounded-full mb-4">
+        <i id="modalIcon" class="fa-solid"></i>
+      </div>
+      <h3 id="modalTitle" class="text-lg font-bold text-center mb-2"></h3>
+      <p id="modalMessage" class="text-sm font-medium text-center text-slate-500 mb-6 leading-relaxed"></p>
+      <button onclick="closeModal()" id="modalBtn" class="w-full text-white font-bold py-3.5 px-4 rounded-xl transition-all shadow-md cursor-pointer"></button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // ตั้งค่า URL ของ Google Apps Script Web App สำหรับเชื่อมต่อฐานข้อมูลจาก GitHub
+    // =========================================================================
+    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwcrdvQKcS0iAf_Nsvv6C240ybJscOGZCzcYb_MmmlE-3cE5af9gUB7wWM-l5tvhUnRPA/exec';
+
+    const STORAGE_QUEUE_KEY = 'maetha_tracked_queue_no';
+    const STORAGE_STATUS_KEY = 'maetha_tracked_last_status';
+    const STORAGE_VOICE_KEY = 'maetha_voice_announcement_enabled';
+    const DEFAULT_TITLE = 'ระบบติดตามสถานะคิวบริการ - สำนักงานที่ดินจังหวัดลำปาง สาขาแม่ทะ';
+    const DOL_QUEUE_STREAM_URL = 'https://elands.dol.go.th/QueueOnlineServer/service/queue_stream/532';
+
+    let lookupQueueNo = null;
+    let pollerTimer = null;
+    let titleBlinkTimer = null;
+    let lastKnownStatus = null;
+    let lastKnownDescription = '';
+    let lastNotifiedCallQueue = null;
+    let activeEndTimeMs = 0;
+    let triggeredExpiryPoll = false;
+
+    let isVoiceEnabled = localStorage.getItem(STORAGE_VOICE_KEY) !== 'false';
+    let cachedThaiVoice = null;
+    let activeFallbackAudio = null;
+    let audioUnlocked = false;
+
+    let streamAbortController = null;
+    let streamReconnectTimer = null;
+    let hasReceivedInitialStream = false;
+    let allStreamHistory = [];
+    const seenStreamOrders = new Set();
+    const syncedStreamKeys = new Set();
+
+    // =========================================================================
+    // ตัวกลางเชื่อมต่อ Backend (รองรับทั้ง GitHub Pages fetch และ Google Apps Script)
+    // =========================================================================
+    function getEffectiveGasUrl() {
+      const urlParam = new URLSearchParams(window.location.search).get('api');
+      if (urlParam && urlParam.startsWith('https://script.google.com/')) {
+        return urlParam.trim();
+      }
+      if (GAS_WEB_APP_URL && GAS_WEB_APP_URL.startsWith('https://script.google.com/')) {
+        return GAS_WEB_APP_URL.trim();
+      }
+      return '';
+    }
+
+    async function callBackendApi(action, payload = {}) {
+      const gasUrl = getEffectiveGasUrl();
+
+      // กรณีเปิดบน GitHub Pages หรือเว็บภายนอก -> เรียกผ่าน Web App API URL
+      if (gasUrl) {
+        const response = await fetch(gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action, ...payload })
+        });
+        if (!response.ok) {
+          throw new Error('HTTP ' + response.status);
+        }
+        return await response.json();
+      }
+
+      // กรณีเปิดภายใน Google Apps Script โดยตรง
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        return new Promise((resolve, reject) => {
+          const runner = google.script.run
+            .withSuccessHandler(resolve)
+            .withFailureHandler(reject);
+
+          if (action === 'searchOrInitQueue') {
+            runner.searchOrInitQueue(payload.queueNo, payload.isInitial);
+          } else if (action === 'recordLiveQueueBatch') {
+            runner.recordLiveQueueBatch(payload.items);
+          } else {
+            reject(new Error('Unknown action: ' + action));
+          }
+        });
+      }
+
+      throw new Error('MISSING_GAS_URL');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function sanitizeSpeechText(text) {
+      return String(text || '')
+        .replace(/[()]/g, ' ')
+        .replace(/ค่ะ/g, '')
+        .replace(/\s{2,}/g, '  ')
+        .trim();
+    }
+
+    function formatThaiClock(tsMs) {
+      const d = tsMs ? new Date(tsMs) : new Date();
+      return d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
+    }
+
+    function toggleStreamDebug() {
+      const box = document.getElementById('streamDebugBox');
+      if (box) box.classList.toggle('hidden');
+    }
+
+    function logStreamDebug(text) {
+      const el = document.getElementById('streamDebugContent');
+      if (!el) return;
+      const now = new Date().toLocaleTimeString('th-TH');
+      el.innerText = `[${now}] ${text}`;
+    }
+
+    function getQueueCategoryKey(queueNo) {
+      const q = String(queueNo || '').trim().toUpperCase();
+      if (!q) return '0';
+      if (q.startsWith('Z') && q.length > 1) return q.charAt(1);
+      return q.charAt(0);
+    }
+
+    function extractQueueSeqNumber(queueNo) {
+      const q = String(queueNo || '').trim().toUpperCase();
+      const withoutPrefix = q.replace(/^.*Z/i, '');
+      return parseInt(withoutPrefix.replace(/\D/g, ''), 10);
+    }
+
+    const STATION_DETAILS = {
+      'ประชาสัมพันธ์': {
+        step: 1,
+        icon: 'fa-bullhorn',
+        desc: 'ตรวจสอบความถูกต้องครบถ้วนของเอกสารและคิวบริการ',
+        notify: 'เจ้าหน้าที่ประชาสัมพันธ์กำลังตรวจสอบเอกสารของท่าน'
+      },
+      'ห้องสารบบ': {
+        step: 2,
+        icon: 'fa-box-archive',
+        desc: 'เจ้าหน้าที่ห้องสารบบกำลังค้นหาและจ่ายสารบบที่ดิน (ประมาณ 10 นาที)',
+        notify: 'ยืนยันข้อมูลสำเร็จ อยู่ระหว่างค้นหาสารบบ'
+      },
+      'รอเจ้าหน้าที่เรียกคิวเข้าช่องบริการ': {
+        step: 3,
+        icon: 'fa-clock',
+        desc: 'ค้นหาสารบบเสร็จเรียบร้อยแล้ว กรุณารอเจ้าหน้าที่เรียกคิวเข้าช่องบริการ',
+        notify: 'ค้นหาสารบบเสร็จแล้ว กรุณารอเจ้าหน้าที่เรียกคิวเข้าช่องบริการ'
+      },
+      'ช่องบริการ 1': {
+        step: 4,
+        icon: 'fa-user-tie',
+        desc: 'เชิญติดต่อช่องบริการ 1 เพื่อสอบสวนสิทธิและจัดทำคำขอ',
+        notify: 'ถึงคิวของท่านแล้ว เชิญติดต่อช่องบริการ 1'
+      },
+      'ช่องบริการ 2': {
+        step: 4,
+        icon: 'fa-user-tie',
+        desc: 'เชิญติดต่อช่องบริการ 2 เพื่อสอบสวนสิทธิและจัดทำคำขอ',
+        notify: 'ถึงคิวของท่านแล้ว เชิญติดต่อช่องบริการ 2'
+      },
+      'ช่องบริการ 3': {
+        step: 4,
+        icon: 'fa-user-tie',
+        desc: 'เชิญติดต่อช่องบริการ 3 เพื่อสอบสวนสิทธิและจัดทำคำขอ',
+        notify: 'ถึงคิวของท่านแล้ว เชิญติดต่อช่องบริการ 3'
+      },
+      'ช่องบริการ 4': {
+        step: 4,
+        icon: 'fa-user-tie',
+        desc: 'เชิญติดต่อช่องบริการ 4 เพื่อสอบสวนสิทธิและจัดทำคำขอ',
+        notify: 'ถึงคิวของท่านแล้ว เชิญติดต่อช่องบริการ 4'
+      },
+      'ห้องการเงิน': {
+        step: 5,
+        icon: 'fa-coins',
+        desc: 'เชิญชำระค่าธรรมเนียมและภาษีอากรที่ห้องการเงิน',
+        notify: 'เชิญชำระค่าธรรมเนียมที่ห้องการเงิน'
+      },
+      'แก้ทะเบียน': {
+        step: 6,
+        icon: 'fa-pen-nib',
+        desc: 'อยู่ระหว่างแก้ไขสารบัญจดทะเบียน',
+        notify: 'อยู่ระหว่างดำเนินการแก้ไขสารบัญจดทะเบียน'
+      },
+      'หัวหน้างานจดทะเบียน': {
+        step: 7,
+        icon: 'fa-stamp',
+        desc: 'อยู่ระหว่างเสนอหัวหน้างานจดทะเบียนพิจารณาอนุมัติ',
+        notify: 'เรื่องของท่านส่งถึงหัวหน้างานจดทะเบียนเพื่ออนุมัติแล้ว'
+      },
+      'รับโฉนด เสร็จสิ้น': {
+        step: 8,
+        icon: 'fa-scroll',
+        desc: 'การจดทะเบียนเสร็จสิ้นแล้ว ท่านสามารถรับโฉนดที่ดินคืนได้',
+        notify: 'การจดทะเบียนเสร็จแล้ว ท่านสามารถรับโฉนดที่ดินคืนได้'
+      },
+      'รับเรื่องรังวัดชั้น 2': {
+        step: 9,
+        icon: 'fa-compass-drafting',
+        desc: 'เชิญติดต่อรับเรื่องรังวัด / นัดรังวัด บริเวณชั้น 2',
+        notify: 'เชิญติดต่อรับเรื่องรังวัดที่บริเวณชั้น 2'
+      }
+    };
+
+    const BASE_PROGRESS_STEPS = [
+      { step: 1, stationKey: 'ประชาสัมพันธ์', label: '1. ประชาสัมพันธ์รับเรื่อง' },
+      { step: 2, stationKey: 'ห้องสารบบ', label: '2. ห้องสารบบ' },
+      { step: 3, stationKey: 'รอเจ้าหน้าที่เรียกคิวเข้าช่องบริการ', label: '3. รอเจ้าหน้าที่เรียกคิวเข้าช่องบริการ' },
+      { step: 4, stationKey: 'ช่องบริการ 1', label: '4. สอบสวนสิทธิ (ช่องบริการ 1–4)' },
+      { step: 5, stationKey: 'ห้องการเงิน', label: '5. ห้องการเงิน' },
+      { step: 6, stationKey: 'แก้ทะเบียน', label: '6. แก้ทะเบียน' },
+      { step: 7, stationKey: 'หัวหน้างานจดทะเบียน', label: '7. หัวหน้างานจดทะเบียน' },
+      { step: 8, stationKey: 'รับโฉนด เสร็จสิ้น', label: '8. รับโฉนด เสร็จสิ้น' }
+    ];
+
+    // =========================================================================
+    // ระบบเสียงพูดภาษาไทยอ่านคิวและคำอธิบายสถานะ (ไม่ใส่คำลงท้าย "ค่ะ")
+    // =========================================================================
+    function resolveThaiSpeechVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (voices.length === 0) return null;
+
+      const thaiVoices = voices.filter(v => (v.lang || '').toLowerCase().includes('th'));
+      if (thaiVoices.length === 0) return null;
+
+      const preferred = thaiVoices.find(v => /premwadee|google|female|kanya|narisa/i.test(v.name));
+      cachedThaiVoice = preferred || thaiVoices[0];
+      return cachedThaiVoice;
+    }
+
+    if ('speechSynthesis' in window) {
+      resolveThaiSpeechVoice();
+      window.speechSynthesis.onvoiceschanged = resolveThaiSpeechVoice;
+    }
+
+    function unlockMobileSpeechAudio() {
+      if (audioUnlocked) return;
+      audioUnlocked = true;
+      try {
+        if ('speechSynthesis' in window) {
+          const silentUtter = new SpeechSynthesisUtterance('');
+          silentUtter.lang = 'th-TH';
+          silentUtter.volume = 0;
+          window.speechSynthesis.speak(silentUtter);
+        }
+      } catch (e) {}
+    }
+
+    function updateVoiceToggleUI() {
+      const btn = document.getElementById('voiceToggleBtn');
+      const icon = document.getElementById('voiceToggleIcon');
+      const text = document.getElementById('voiceToggleText');
+      if (!btn || !icon || !text) return;
+
+      if (isVoiceEnabled) {
+        btn.className = 'flex-1 bg-indigo-50/80 hover:bg-indigo-100/80 border border-indigo-200/80 text-indigo-800 text-xs font-bold py-2 px-3 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer';
+        icon.className = 'fa-solid fa-volume-high text-indigo-600';
+        text.innerText = 'เสียงพูดแจ้งเตือน: เปิดอยู่';
+      } else {
+        btn.className = 'flex-1 bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-500 text-xs font-bold py-2 px-3 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer';
+        icon.className = 'fa-solid fa-volume-xmark text-slate-400';
+        text.innerText = 'เสียงพูดแจ้งเตือน: ปิดอยู่';
+      }
+    }
+
+    function toggleVoiceAnnouncement() {
+      isVoiceEnabled = !isVoiceEnabled;
+      localStorage.setItem(STORAGE_VOICE_KEY, isVoiceEnabled ? 'true' : 'false');
+      updateVoiceToggleUI();
+
+      if (isVoiceEnabled) {
+        unlockMobileSpeechAudio();
+        speakThaiText('เปิดใช้งานเสียงพูดแจ้งเตือนสถานะคิวแล้ว', false);
+      } else {
+        stopAllVoicePlayback();
+      }
+    }
+
+    function testVoiceAnnouncement() {
+      unlockMobileSpeechAudio();
+      if (!isVoiceEnabled) {
+        isVoiceEnabled = true;
+        localStorage.setItem(STORAGE_VOICE_KEY, 'true');
+        updateVoiceToggleUI();
+      }
+
+      if (lookupQueueNo && lastKnownStatus) {
+        const detail = STATION_DETAILS[lastKnownStatus] || STATION_DETAILS['ประชาสัมพันธ์'];
+        speakCitizenQueueStatus(lookupQueueNo, lastKnownStatus, lastKnownDescription || detail.desc);
+      } else {
+        speakCitizenQueueStatus('3004', 'ห้องสารบบ', 'เจ้าหน้าที่ห้องสารบบกำลังค้นหาและจ่ายสารบบที่ดิน');
+      }
+    }
+
+    function replayCurrentStatusVoice() {
+      unlockMobileSpeechAudio();
+      if (!lookupQueueNo || !lastKnownStatus) return;
+      const detail = STATION_DETAILS[lastKnownStatus] || STATION_DETAILS['ประชาสัมพันธ์'];
+      speakCitizenQueueStatus(lookupQueueNo, lastKnownStatus, lastKnownDescription || detail.desc, true);
+    }
+
+    function stopAllVoicePlayback() {
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+        }
+      } catch (e) {}
+
+      if (activeFallbackAudio) {
+        try {
+          activeFallbackAudio.pause();
+          activeFallbackAudio = null;
+        } catch (e) {}
+      }
+    }
+
+    function formatQueueForSpeech(qNo) {
+      const clean = String(qNo || '').trim().toUpperCase();
+      if (!clean) return '';
+      return clean
+        .split('')
+        .map(ch => (ch === 'Z' ? 'แซด' : ch))
+        .join(' ');
+    }
+
+    function playPreAnnouncementDing() {
+      return new Promise(resolve => {
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) {
+            resolve();
+            return;
+          }
+          const ctx = new AudioContextClass();
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(987.77, now);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.35);
+          setTimeout(resolve, 380);
+        } catch (e) {
+          resolve();
+        }
+      });
+    }
+
+    function playFallbackChimeOnly() {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        const ctx = new AudioContextClass();
+        const now = ctx.currentTime;
+        [880, 1174.66].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.22);
+          gain.gain.setValueAtTime(0.25, now + idx * 0.22);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.22 + 0.6);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.22);
+          osc.stop(now + idx * 0.22 + 0.6);
+        });
+      } catch (e) {}
+    }
+
+    function playOnlineThaiTtsFallback(fullText) {
+      const chunks = [];
+      const sentences = fullText.split(/[،,।\n]+|\s{2,}/).map(s => s.trim()).filter(Boolean);
+      sentences.forEach(sec => {
+        if (sec.length <= 160) {
+          chunks.push(sec);
+        } else {
+          for (let i = 0; i < sec.length; i += 160) {
+            chunks.push(sec.slice(i, i + 160));
+          }
+        }
+      });
+
+      let idx = 0;
+      function playNextChunk() {
+        if (idx >= chunks.length) return;
+        const qText = encodeURIComponent(chunks[idx]);
+        idx++;
+        const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=th&q=${qText}`;
+        const audio = new Audio(url);
+        audio.referrerPolicy = 'no-referrer';
+        activeFallbackAudio = audio;
+        audio.onended = playNextChunk;
+        audio.onerror = function() {
+          if (idx === 1) playFallbackChimeOnly();
+        };
+        audio.play().catch(() => {
+          if (idx === 1) playFallbackChimeOnly();
+        });
+      }
+      playNextChunk();
+    }
+
+    async function speakThaiText(text, withDing = true) {
+      const cleanText = sanitizeSpeechText(text);
+      if (!cleanText) return;
+
+      stopAllVoicePlayback();
+      if (withDing) {
+        await playPreAnnouncementDing();
+      }
+
+      if ('speechSynthesis' in window) {
+        const allVoices = window.speechSynthesis.getVoices() || [];
+        const thaiVoice = cachedThaiVoice || resolveThaiSpeechVoice();
+
+        if (allVoices.length > 0 && !thaiVoice) {
+          playOnlineThaiTtsFallback(cleanText);
+          return;
+        }
+
+        try {
+          const utterance = new SpeechSynthesisUtterance(cleanText);
+          utterance.lang = 'th-TH';
+          if (thaiVoice) {
+            utterance.voice = thaiVoice;
+          }
+          utterance.rate = 0.95;
+          utterance.pitch = 1.05;
+          utterance.volume = 1.0;
+
+          utterance.onerror = function() {
+            playOnlineThaiTtsFallback(cleanText);
+          };
+
+          window.speechSynthesis.speak(utterance);
+          return;
+        } catch (e) {}
+      }
+
+      playOnlineThaiTtsFallback(cleanText);
+    }
+
+    function speakCitizenQueueStatus(queueNo, statusTitle, descText, forceSpeak = false) {
+      if (!isVoiceEnabled && !forceSpeak) return;
+
+      const spokenQueue = formatQueueForSpeech(queueNo);
+      const cleanStatus = sanitizeSpeechText(statusTitle);
+      const cleanDesc = sanitizeSpeechText(descText);
+
+      let speechScript = `หมายเลขคิว ${spokenQueue}  สถานะ ${cleanStatus}`;
+      if (cleanDesc) {
+        speechScript += `  ${cleanDesc}`;
+      }
+
+      speakThaiText(speechScript, true);
+    }
+
+    // =========================================================================
+    // ระบบอ่านสตรีมคิวกรมที่ดิน (queue_stream/532)
+    // =========================================================================
+    function setStreamBadgeState(state) {
+      const badge = document.getElementById('dolStreamBadge');
+      if (!badge) return;
+      if (state === 'connected') {
+        badge.className = 'inline-flex items-center gap-1.5 font-bold text-emerald-600 cursor-pointer bg-transparent border-0 p-0';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> เชื่อมต่อสดแล้ว';
+      } else if (state === 'error') {
+        badge.className = 'inline-flex items-center gap-1.5 font-bold text-rose-500 cursor-pointer bg-transparent border-0 p-0';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> กำลังเชื่อมใหม่...';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 font-bold text-amber-600 cursor-pointer bg-transparent border-0 p-0';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span> กำลังเชื่อมต่อ...';
+      }
+    }
+
+    async function startDolQueueStream() {
+      if (streamAbortController) return;
+
+      setStreamBadgeState('connecting');
+      logStreamDebug('กำลังเปิดท่อรับข้อมูลสตรีม queue_stream/532...');
+      streamAbortController = new AbortController();
+
+      try {
+        const response = await fetch(DOL_QUEUE_STREAM_URL, {
+          signal: streamAbortController.signal
+        });
+
+        if (!response.ok || !response.body) {
+          throw new Error('HTTP ' + response.status);
+        }
+
+        setStreamBadgeState('connected');
+        logStreamDebug('เชื่อมต่อสตรีมสำเร็จ รอรับข้อมูลเรียกคิว...');
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let buffer = '';
+        let currentEventName = 'message';
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split(/\r?\n/);
+          buffer = lines.pop() || '';
+
+          for (const rawLine of lines) {
+            const line = rawLine.trim();
+            if (!line) {
+              currentEventName = 'message';
+              continue;
+            }
+            if (line.startsWith(':')) continue;
+
+            if (line.startsWith('event:')) {
+              currentEventName = line.slice(6).trim() || 'message';
+              continue;
+            }
+
+            if (line.startsWith('data:')) {
+              const payload = line.slice(5).trim();
+              if (payload) {
+                logStreamDebug(`[${currentEventName}] ${payload.slice(0, 450)}`);
+                handleDolStreamPayload(payload);
+              }
+            } else if (line.startsWith('{') || line.startsWith('[')) {
+              logStreamDebug(`[raw] ${line.slice(0, 450)}`);
+              handleDolStreamPayload(line);
+            }
+          }
+        }
+
+        streamAbortController = null;
+        streamReconnectTimer = setTimeout(startDolQueueStream, 3000);
+      } catch (err) {
+        streamAbortController = null;
+        if (err && err.name === 'AbortError') return;
+        setStreamBadgeState('error');
+        logStreamDebug('การเชื่อมต่อขัดข้อง: ' + (err ? err.message : 'Unknown error'));
+        streamReconnectTimer = setTimeout(startDolQueueStream, 5000);
+      }
+    }
+
+    function parseDolQueueList(outerObj) {
+      if (!outerObj || typeof outerObj !== 'object') return { dateStr: '', items: [] };
+
+      let listData = outerObj.manageListQueue || outerObj;
+      if (typeof listData === 'string') {
+        try {
+          listData = JSON.parse(listData);
+        } catch (e) {
+          return { dateStr: '', items: [] };
+        }
+      }
+
+      if (!listData || typeof listData !== 'object') return { dateStr: '', items: [] };
+
+      const dateStr = String(listData.date || '').trim();
+      const rawItems = [];
+
+      if (Array.isArray(listData.queue)) {
+        listData.queue.forEach(q => {
+          if (q && q.queueNo) rawItems.push(q);
+        });
+      }
+
+      if (listData.currentQueue && listData.currentQueue.queueNo) {
+        rawItems.push(listData.currentQueue);
+      }
+
+      const mapByOrder = new Map();
+      rawItems.forEach((it, idx) => {
+        const qNo = String(it.queueNo || '').trim().toUpperCase();
+        const cNo = String(it.counterNo || '-').replace('ช่องบริการ ', '').trim() || '-';
+        const ord = (it.order !== undefined && !isNaN(Number(it.order))) ? Number(it.order) : idx;
+        if (!qNo || qNo === '532') return;
+        mapByOrder.set(`${ord}_${qNo}_${cNo}`, {
+          queueNo: qNo,
+          counterNo: cNo,
+          order: ord
+        });
+      });
+
+      const items = Array.from(mapByOrder.values());
+      items.sort((a, b) => b.order - a.order);
+
+      return { dateStr, items };
+    }
+
+    function handleDolStreamPayload(payloadText) {
+      if (!payloadText) return;
+      let outer = null;
+      try {
+        outer = JSON.parse(payloadText);
+      } catch (e) {
+        return;
+      }
+
+      const { dateStr, items } = parseDolQueueList(outer);
+      if (items.length === 0) return;
+
+      const isInitialSnapshot = !hasReceivedInitialStream;
+      hasReceivedInitialStream = true;
+
+      const batchBaseMs = Date.now();
+      const newItemsForSheet = [];
+      let userQueueWasCalledInStream = false;
+
+      for (let i = items.length - 1; i >= 0; i--) {
+        const item = items[i];
+        const qNo = item.queueNo;
+        const cNo = item.counterNo;
+        const ord = item.order;
+        const cat = getQueueCategoryKey(qNo);
+
+        if (lookupQueueNo && qNo === lookupQueueNo) {
+          userQueueWasCalledInStream = true;
+        }
+
+        const orderUniqueKey = `${dateStr}_${ord}_${qNo}_${cNo}`;
+        const isBrandNewCall = !isInitialSnapshot && !seenStreamOrders.has(orderUniqueKey);
+        seenStreamOrders.add(orderUniqueKey);
+
+        const existingItem = allStreamHistory.find(h => h.queueNo === qNo && h.counterNo === cNo);
+        const itemTsMs = isBrandNewCall
+          ? batchBaseMs
+          : (existingItem && existingItem.timestampMs ? existingItem.timestampMs : (batchBaseMs + ord));
+        const timeLabel = isBrandNewCall
+          ? formatThaiClock(batchBaseMs)
+          : (existingItem && existingItem.time ? existingItem.time : formatThaiClock(batchBaseMs));
+
+        const existingIdx = allStreamHistory.findIndex(h => h.queueNo === qNo && h.counterNo === cNo && h.order === ord);
+        if (existingIdx !== -1) {
+          allStreamHistory.splice(existingIdx, 1);
+        }
+
+        allStreamHistory.unshift({
+          category: cat,
+          time: timeLabel,
+          queueNo: qNo,
+          counterNo: cNo,
+          order: ord,
+          timestampMs: itemTsMs
+        });
+
+        const syncKey = `${dateStr}_${qNo}_${cNo}`;
+        if (!syncedStreamKeys.has(syncKey)) {
+          syncedStreamKeys.add(syncKey);
+          newItemsForSheet.push({
+            queueNo: qNo,
+            counterNo: cNo,
+            order: ord,
+            timeLabel: timeLabel,
+            timestampMs: itemTsMs
+          });
+        }
+      }
+
+      allStreamHistory.sort((a, b) => (b.order ?? 0) - (a.order ?? 0));
+      allStreamHistory = allStreamHistory.slice(0, 150);
+
+      if (newItemsForSheet.length > 0) {
+        callBackendApi('recordLiveQueueBatch', { items: newItemsForSheet })
+          .then(() => {
+            if (userQueueWasCalledInStream && lookupQueueNo) {
+              pollQueueStatus();
+            }
+          })
+          .catch(() => {});
+      } else if (userQueueWasCalledInStream && lookupQueueNo && (lastKnownStatus === 'ห้องสารบบ' || lastKnownStatus === 'รอเจ้าหน้าที่เรียกคิวเข้าช่องบริการ')) {
+        const matched = items.find(it => it.queueNo === lookupQueueNo);
+        if (matched) {
+          callBackendApi('recordLiveQueueBatch', {
+            items: [{
+              queueNo: matched.queueNo,
+              counterNo: matched.counterNo,
+              order: matched.order,
+              timeLabel: formatThaiClock(Date.now()),
+              timestampMs: Date.now()
+            }]
+          })
+            .then(() => pollQueueStatus())
+            .catch(() => {});
+        }
+      }
+
+      if (lookupQueueNo) {
+        recomputeAndRenderMonitorCard();
+      }
+    }
+
+    function recomputeAndRenderMonitorCard() {
+      if (!lookupQueueNo) return;
+      const userCategory = getQueueCategoryKey(lookupQueueNo);
+      const userIsOnlineZ = lookupQueueNo.includes('Z');
+      const userSeqNum = extractQueueSeqNumber(lookupQueueNo);
+
+      const categoryHistory = allStreamHistory
+        .filter(item => item.category === userCategory)
+        .slice(0, 10);
+
+      const sameTypeList = categoryHistory.filter(item => item.queueNo.includes('Z') === userIsOnlineZ);
+      const refItem = sameTypeList.length > 0 ? sameTypeList[0] : (categoryHistory[0] || null);
+
+      const latestQueue = refItem ? refItem.queueNo : '-';
+      const latestCounter = refItem ? refItem.counterNo : '-';
+
+      let statusText = 'รอเรียกคิวแรก';
+      let statusType = 'waiting';
+
+      if (refItem && latestQueue !== '-') {
+        const latestIsOnlineZ = latestQueue.includes('Z');
+        const latestSeqNum = extractQueueSeqNumber(latestQueue);
+
+        if (userIsOnlineZ === latestIsOnlineZ && !isNaN(userSeqNum) && !isNaN(latestSeqNum)) {
+          const diff = userSeqNum - latestSeqNum;
+          if (diff > 0) {
+            statusText = `เหลืออีก ${diff} คิว`;
+            statusType = 'waiting';
+          } else if (diff === 0) {
+            statusText = `ถึงคิวของท่านแล้ว (ช่อง ${latestCounter})`;
+            statusType = 'current';
+          } else {
+            statusText = 'เลยคิวของท่านแล้ว';
+            statusType = 'passed';
+          }
+        } else {
+          statusText = `กำลังเรียกคิว ${latestQueue} (ช่อง ${latestCounter})`;
+          statusType = 'waiting';
+        }
+      }
+
+      renderQueueMonitorCard({
+        userQueue: lookupQueueNo,
+        latestQueue: latestQueue !== '-' ? (latestCounter !== '-' ? `${latestQueue} (ช่อง ${latestCounter})` : latestQueue) : '-',
+        latestCounter: latestCounter,
+        statusText: statusText,
+        statusType: statusType,
+        history: categoryHistory
+      });
+    }
+
+    // =========================================================================
+    // ระบบแจ้งเตือนเสียงพูด + System Notification + สั่นเตือน
+    // =========================================================================
+    function updateNotifPermissionBanner() {
+      const bar = document.getElementById('notifPermissionBar');
+      if (!bar) return;
+      if ('Notification' in window && Notification.permission === 'default') {
+        bar.classList.remove('hidden');
+      } else {
+        bar.classList.add('hidden');
+      }
+    }
+
+    function requestBrowserNotificationPermission() {
+      if (!('Notification' in window)) return;
+      Notification.requestPermission().then(() => {
+        updateNotifPermissionBanner();
+      });
+    }
+
+    function triggerDeviceStatusAlert(title, bodyText, spokenScript) {
+      if (isVoiceEnabled) {
+        if (spokenScript) {
+          speakThaiText(spokenScript, true);
+        } else {
+          speakThaiText(`${title}  ${bodyText}`, true);
+        }
+      }
+
+      if (navigator.vibrate) {
+        navigator.vibrate([250, 120, 250]);
+      }
+
+      if (document.hidden) {
+        if (titleBlinkTimer) clearInterval(titleBlinkTimer);
+        let toggle = false;
+        titleBlinkTimer = setInterval(() => {
+          document.title = toggle ? `🔔 ${title}` : DEFAULT_TITLE;
+          toggle = !toggle;
+        }, 1000);
+      }
+
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+          const notif = new Notification(title, {
+            body: bodyText,
+            icon: 'https://lh3.googleusercontent.com/d/1otVE5sB-z8TCS7nmC9tZABbuJiwY_UKl',
+            tag: 'maetha-queue-status',
+            renotify: true
+          });
+          notif.onclick = function() {
+            window.focus();
+            this.close();
+          };
+        } catch (e) {}
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      updateVoiceToggleUI();
+      updateNotifPermissionBanner();
+      startDolQueueStream();
+
+      const savedQueue = localStorage.getItem(STORAGE_QUEUE_KEY);
+      const savedStatus = localStorage.getItem(STORAGE_STATUS_KEY);
+
+      if (savedQueue) {
+        lookupQueueNo = savedQueue;
+        lastKnownStatus = savedStatus || null;
+        document.getElementById('queueField').value = savedQueue;
+        updateRememberedBanner(savedQueue);
+        updateDolScreenLink(savedQueue, '');
+
+        document.getElementById('spinner').classList.remove('hidden');
+        document.getElementById('syncIndicator').classList.remove('hidden');
+
+        pollQueueStatus();
+        if (pollerTimer) clearInterval(pollerTimer);
+        pollerTimer = setInterval(pollQueueStatus, 4000);
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        if (titleBlinkTimer) {
+          clearInterval(titleBlinkTimer);
+          titleBlinkTimer = null;
+        }
+        document.title = DEFAULT_TITLE;
+        startDolQueueStream();
+        if (lookupQueueNo) {
+          pollQueueStatus();
+        }
+      }
+    });
+
+    function updateDolScreenLink(qNo, counterStr) {
+      const dolBtn = document.getElementById('dolScreenBtn');
+      if (!dolBtn) return;
+      if (!qNo) {
+        dolBtn.href = 'https://elands.dol.go.th/QueueOnlineServer/queue/532';
+        return;
+      }
+      const cat = getQueueCategoryKey(qNo);
+      const cNum = counterStr ? counterStr.replace('ช่องบริการ ', '').trim() : (['1', '2', '3', '4'].includes(cat) ? cat : '1');
+      dolBtn.href = `https://elands.dol.go.th/QueueOnlineServer/queue/532?queueNo=${encodeURIComponent(qNo)}&counterNo=${encodeURIComponent(cNum)}`;
+    }
+
+    function updateRememberedBanner(qNo) {
+      const banner = document.getElementById('rememberedQueueBanner');
+      const label = document.getElementById('rememberedQueueLabel');
+      if (qNo) {
+        label.innerText = qNo;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function forgetSavedQueue() {
+      localStorage.removeItem(STORAGE_QUEUE_KEY);
+      localStorage.removeItem(STORAGE_STATUS_KEY);
+      resetTracking(true);
+    }
+
+    setInterval(() => {
+      const box = document.getElementById('citizenCountdownBox');
+      const txt = document.getElementById('citizenCountdownText');
+      if (!activeEndTimeMs || activeEndTimeMs <= Date.now()) {
+        box.classList.add('hidden');
+        if (activeEndTimeMs > 0 && lastKnownStatus === 'ห้องสารบบ' && !triggeredExpiryPoll && lookupQueueNo) {
+          triggeredExpiryPoll = true;
+          pollQueueStatus();
+        }
+        return;
+      }
+      const diffSec = Math.floor((activeEndTimeMs - Date.now()) / 1000);
+      const mins = Math.floor(diffSec / 60);
+      const secs = diffSec % 60;
+      txt.innerText = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')} นาที`;
+      box.classList.remove('hidden');
+    }, 1000);
+
+    function showCustomModal(title, message, type) {
+      const modal = document.getElementById('customModal');
+      const iconBox = document.getElementById('modalIconBox');
+      const icon = document.getElementById('modalIcon');
+      const titleEl = document.getElementById('modalTitle');
+      const btn = document.getElementById('modalBtn');
+      
+      document.getElementById('modalMessage').innerText = message;
+      titleEl.innerText = title;
+      
+      iconBox.className = "mx-auto flex items-center justify-center rounded-full mb-4 ";
+      icon.className = "fa-solid ";
+      titleEl.className = "text-lg font-bold text-center mb-2 ";
+      btn.className = "w-full text-white font-bold py-3.5 px-4 rounded-xl transition-all shadow-md active:scale-95 cursor-pointer ";
+
+      if (type === 'success') {
+        iconBox.className += "h-20 w-20 bg-emerald-100 animate-bounce shadow-inner";
+        icon.className += "fa-check-circle text-4xl text-emerald-600";
+        titleEl.className += "text-emerald-700 text-xl font-black";
+        btn.className += "bg-emerald-500 hover:bg-emerald-600 shadow-emerald-200 text-base";
+        btn.innerText = "รับทราบ";
+      } else if (type === 'info') {
+        iconBox.className += "h-16 w-16 bg-blue-100";
+        icon.className += "fa-info text-2xl text-blue-600";
+        titleEl.className += "text-blue-700";
+        btn.className += "bg-blue-600 hover:bg-blue-700 shadow-blue-200";
+        btn.innerText = "ตกลง";
+      } else { 
+        iconBox.className += "h-16 w-16 bg-red-100";
+        icon.className += "fa-xmark text-2xl text-red-600";
+        titleEl.className += "text-red-600";
+        btn.className += "bg-red-600 hover:bg-red-700 shadow-red-200";
+        btn.innerText = "ตกลง";
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('customModal').classList.add('hidden');
+    }
+
+    function resetTracking(clearStorage = true) {
+      if (pollerTimer) {
+        clearInterval(pollerTimer);
+        pollerTimer = null;
+      }
+      lookupQueueNo = null;
+      lastKnownStatus = null;
+      lastKnownDescription = '';
+      lastNotifiedCallQueue = null;
+      activeEndTimeMs = 0;
+      triggeredExpiryPoll = false;
+
+      if (clearStorage) {
+        localStorage.removeItem(STORAGE_QUEUE_KEY);
+        localStorage.removeItem(STORAGE_STATUS_KEY);
+        updateRememberedBanner(null);
+        updateDolScreenLink('', '');
+        document.getElementById("queueField").value = '';
+      }
+      
+      document.getElementById("queueMonitorCard").classList.add("hidden");
+      document.getElementById("timelineCard").classList.add("hidden");
+      document.getElementById("syncIndicator").classList.add("hidden");
+      document.getElementById("spinner").classList.add("hidden");
+    }
+
+    function triggerSearch() {
+      const value = document.getElementById("queueField").value.trim().toUpperCase();
+      if (!value) {
+        showCustomModal("กรุณากรอกข้อมูล", "กรุณาระบุหมายเลขคิวลงในช่องค้นหาด้วยครับ", "error");
+        return;
+      }
+
+      unlockMobileSpeechAudio();
+      requestBrowserNotificationPermission();
+
+      lookupQueueNo = value;
+      lastKnownStatus = null;
+      lastKnownDescription = '';
+      lastNotifiedCallQueue = null;
+      activeEndTimeMs = 0;
+      triggeredExpiryPoll = false;
+
+      localStorage.setItem(STORAGE_QUEUE_KEY, value);
+      localStorage.removeItem(STORAGE_STATUS_KEY);
+      updateRememberedBanner(value);
+      updateDolScreenLink(value, '');
+      
+      document.getElementById("queueField").blur(); 
+      document.getElementById("spinner").classList.remove("hidden");
+      document.getElementById("queueMonitorCard").classList.remove("hidden");
+      document.getElementById("timelineCard").classList.add("hidden");
+      
+      recomputeAndRenderMonitorCard();
+      startDolQueueStream();
+      
+      showCustomModal("ระบบรับข้อมูลแล้ว", "คิวของท่านส่งไปยังจุดประชาสัมพันธ์เรียบร้อยแล้ว กรุณารอเจ้าหน้าที่ตรวจสอบสักครู่", "info");
+
+      callBackendApi('searchOrInitQueue', { queueNo: lookupQueueNo, isInitial: true })
+        .then(data => {
+          drawTimelineView(data, true);
+        })
+        .catch(err => {
+          document.getElementById("spinner").classList.add("hidden");
+          if (err && err.message === 'MISSING_GAS_URL') {
+            showCustomModal("ยังไม่ได้ตั้งค่าลิงก์เชื่อมต่อ", "กรุณาวาง URL ของ Google Apps Script Web App ลงในตัวแปร GAS_WEB_APP_URL ในไฟล์ tracking.html ก่อนใช้งาน", "error");
+          }
+        });
+
+      if (pollerTimer) clearInterval(pollerTimer);
+      document.getElementById("syncIndicator").classList.remove("hidden");
+      pollerTimer = setInterval(pollQueueStatus, 4000);
+    }
+
+    function pollQueueStatus() {
+      if (!lookupQueueNo) return;
+      callBackendApi('searchOrInitQueue', { queueNo: lookupQueueNo, isInitial: false })
+        .then(data => {
+          drawTimelineView(data, false);
+        })
+        .catch(() => {
+          document.getElementById("spinner").classList.add("hidden");
+        });
+    }
+
+    function renderQueueMonitorCard(stats) {
+      if (!stats) return;
+      const card = document.getElementById("queueMonitorCard");
+      card.classList.remove("hidden");
+
+      document.getElementById("monUserQueue").innerText = stats.userQueue || '-';
+      document.getElementById("monLatestQueue").innerText = stats.latestQueue || '-';
+
+      const remEl = document.getElementById("monRemainingText");
+      remEl.innerText = stats.statusText || 'รอเรียกคิวแรก';
+
+      remEl.className = "text-xl sm:text-2xl font-bold ";
+      if (stats.statusType === 'waiting') {
+        remEl.className += "text-emerald-600";
+      } else if (stats.statusType === 'current') {
+        remEl.className += "text-indigo-600 animate-pulse";
+        if (lastNotifiedCallQueue !== stats.userQueue) {
+          lastNotifiedCallQueue = stats.userQueue;
+          const callMsg = `เชิญหมายเลขคิว ${stats.userQueue} ที่ช่องบริการ ${stats.latestCounter}`;
+          const spokenCall = `ถึงคิวของท่านแล้ว  เชิญหมายเลขคิว ${formatQueueForSpeech(stats.userQueue)}  ติดต่อที่ช่องบริการ ${stats.latestCounter}`;
+          showCustomModal("ถึงคิวของท่านแล้ว!", callMsg, "success");
+          triggerDeviceStatusAlert("ถึงคิวของท่านแล้ว!", callMsg, spokenCall);
+        }
+      } else if (stats.statusType === 'passed') {
+        remEl.className += "text-amber-600";
+      } else {
+        remEl.className += "text-slate-500";
+      }
+
+      const historyContainer = document.getElementById("monHistoryList");
+      if (!stats.history || stats.history.length === 0) {
+        historyContainer.innerHTML = `<div class="py-4 text-center text-xs text-slate-400">ยังไม่มีประวัติการเรียกคิวในหมวดนี้</div>`;
+        return;
+      }
+
+      const nowMs = Date.now();
+      historyContainer.innerHTML = stats.history.map((item, idx) => {
+        let durationText = '-';
+        let badgeStyle = 'bg-slate-100 text-slate-600';
+
+        if (idx === 0) {
+          if (item.timestampMs && item.timestampMs > 0 && nowMs >= item.timestampMs) {
+            const activeMins = Math.floor((nowMs - item.timestampMs) / 60000);
+            durationText = activeMins >= 1 ? `กำลังบริการ ${activeMins} นาที` : 'เพิ่งเรียก (< 1 นาที)';
+          } else {
+            durationText = 'คิวปัจจุบัน';
+          }
+          badgeStyle = 'bg-indigo-50 text-indigo-700 border border-indigo-200/70';
+        } else {
+          const nextNewerItem = stats.history[idx - 1];
+          if (nextNewerItem && nextNewerItem.timestampMs && item.timestampMs && nextNewerItem.timestampMs > item.timestampMs) {
+            const diffMs = nextNewerItem.timestampMs - item.timestampMs;
+            if (diffMs >= 5000) {
+              const mins = Math.max(1, Math.round(diffMs / 60000));
+              durationText = `ใช้เวลา ${mins} นาที`;
+              badgeStyle = 'bg-amber-50 text-amber-800 border border-amber-200/70';
+            } else {
+              durationText = 'เรียกก่อนหน้า';
+            }
+          } else {
+            durationText = 'เรียกก่อนหน้า';
+          }
+        }
+
+        return `
+          <div class="grid grid-cols-3 items-center py-2.5 gap-1">
+            <div class="text-left">
+              <div class="text-sm font-bold text-slate-800 leading-tight">คิว ${escapeHtml(item.queueNo)}</div>
+              <div class="text-[11px] text-slate-400 font-medium mt-0.5">
+                <i class="fa-regular fa-clock mr-0.5"></i> ${escapeHtml(item.time)}
+              </div>
+            </div>
+            <div class="text-center">
+              <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full ${badgeStyle}">
+                <i class="fa-solid fa-stopwatch text-[10px]"></i> ${escapeHtml(durationText)}
+              </span>
+            </div>
+            <div class="text-right">
+              <span class="text-sm font-bold text-emerald-600">ช่อง ${escapeHtml(item.counterNo)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function drawTimelineView(data, isInitialSearchResult = false) {
+      document.getElementById("spinner").classList.add("hidden");
+      
+      if (!data || data.deleted || data.error || String(data.status).includes('ยกเลิก') || String(data.status).includes('ปฏิเสธ')) {
+        if (lookupQueueNo) {
+          const msg = (data && data.error) ? data.error : "ไม่พบข้อมูลคิวของท่าน หรือคิวถูกยกเลิก/ปิดงานแล้ว (หากต้องการติดตามใหม่ กรุณากดตรวจสอบสถานะอีกครั้ง)";
+          showCustomModal("แจ้งเตือนสถานะคิว", msg, "error");
+          resetTracking(true);
+        }
+        return;
+      }
+
+      updateDolScreenLink(data.queueNo, data.counter);
+
+      if (data.displayStats) {
+        const userCat = getQueueCategoryKey(data.queueNo);
+        const sheetHist = Array.isArray(data.displayStats.history) ? data.displayStats.history : [];
+
+        if (sheetHist.length > 0) {
+          const hasMemCat = allStreamHistory.some(h => h.category === userCat);
+          if (!hasMemCat) {
+            sheetHist.forEach((h, idx) => {
+              allStreamHistory.push({
+                category: userCat,
+                time: h.time,
+                queueNo: h.queueNo,
+                counterNo: h.counterNo,
+                order: 100 - idx,
+                timestampMs: Number(h.timestampMs) || 0
+              });
+            });
+          } else {
+            sheetHist.forEach(sh => {
+              const found = allStreamHistory.find(m => m.category === userCat && m.queueNo === sh.queueNo && m.counterNo === sh.counterNo);
+              if (found && sh.timestampMs) {
+                found.time = sh.time;
+                found.timestampMs = Number(sh.timestampMs);
+              }
+            });
+          }
+          recomputeAndRenderMonitorCard();
+        } else {
+          const hasMemCat = allStreamHistory.some(h => h.category === userCat);
+          if (hasMemCat) {
+            recomputeAndRenderMonitorCard();
+          } else {
+            renderQueueMonitorCard(data.displayStats);
+          }
+        }
+      }
+
+      const activeStatus = data.status || 'ประชาสัมพันธ์';
+      const newEndMs = Number(data.endTimeMs) || 0;
+      if (newEndMs !== activeEndTimeMs) {
+        triggeredExpiryPoll = false;
+      }
+      activeEndTimeMs = newEndMs;
+
+      const detail = STATION_DETAILS[activeStatus] || STATION_DETAILS['ประชาสัมพันธ์'];
+      const stationDescs = data.stationDescriptions || {};
+      const activeDescText = (stationDescs[activeStatus] || data.description || detail.desc || '').trim();
+
+      const storedPrevStatus = localStorage.getItem(STORAGE_STATUS_KEY);
+      const effectivePrevStatus = lastKnownStatus || storedPrevStatus;
+
+      if (effectivePrevStatus && effectivePrevStatus !== activeStatus) {
+        const alertTitle = `อัปเดตสถานะคิว ${data.queueNo}: ${activeStatus}`;
+        const bodyText = activeDescText || detail.notify;
+        const spokenText = sanitizeSpeechText(`หมายเลขคิว ${formatQueueForSpeech(data.queueNo)}  สถานะ ${activeStatus}  ${bodyText}`);
+
+        showCustomModal("อัปเดตสถานะคิวบริการ", bodyText, "success");
+        triggerDeviceStatusAlert(alertTitle, bodyText, spokenText);
+      } else if (isInitialSearchResult) {
+        speakCitizenQueueStatus(data.queueNo, activeStatus, activeDescText || detail.desc);
+      }
+
+      lastKnownStatus = activeStatus;
+      lastKnownDescription = activeDescText || detail.desc;
+      localStorage.setItem(STORAGE_QUEUE_KEY, data.queueNo);
+      localStorage.setItem(STORAGE_STATUS_KEY, activeStatus);
+
+      if (activeStatus === 'รับโฉนด เสร็จสิ้น') {
+        if (pollerTimer) {
+          clearInterval(pollerTimer);
+          pollerTimer = null;
+        }
+        document.getElementById("syncIndicator").classList.add("hidden");
+      }
+
+      document.getElementById("timelineCard").classList.remove("hidden");
+      document.getElementById("lblQueue").innerText = data.queueNo;
+      document.getElementById("lblCounter").innerText = activeStatus === 'รับเรื่องรังวัดชั้น 2'
+        ? 'จุดบริการ: ชั้น 2 (งานรังวัด)'
+        : `ช่องบริการ: ${data.counter ? data.counter.replace('ช่องบริการ ', '') : '-'}`;
+
+      const timeNow = new Date();
+      document.getElementById("timestamp").innerText = `อัปเดต: ${timeNow.toLocaleTimeString('th-TH')} น.`;
+
+      const isFinal = activeStatus === 'รับโฉนด เสร็จสิ้น';
+      const isWaitingCall = activeStatus === 'รอเจ้าหน้าที่เรียกคิวเข้าช่องบริการ';
+      const box = document.getElementById("currentStationBox");
+      const title = document.getElementById("currentStationTitle");
+
+      if (isFinal) {
+        box.className = "p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-center space-y-1.5";
+        title.className = "text-lg sm:text-xl font-black text-emerald-700 flex items-center justify-center gap-2";
+      } else if (isWaitingCall) {
+        box.className = "p-4 rounded-2xl border-2 border-amber-500 bg-amber-50/70 text-center space-y-1.5";
+        title.className = "text-lg sm:text-xl font-black text-amber-700 flex items-center justify-center gap-2";
+      } else {
+        box.className = "p-4 rounded-2xl border-2 border-indigo-500 bg-indigo-50/50 text-center space-y-1.5";
+        title.className = "text-lg sm:text-xl font-black text-indigo-700 flex items-center justify-center gap-2";
+      }
+      title.innerHTML = `<i class="fa-solid ${detail.icon}"></i> <span>${activeStatus}</span>`;
+      document.getElementById("currentStationDesc").innerText = activeDescText;
+
+      const isSurveyFloor2 = activeStatus === 'รับเรื่องรังวัดชั้น 2';
+      const stepsToRender = [...BASE_PROGRESS_STEPS];
+      if (isSurveyFloor2) {
+        stepsToRender.push({
+          step: 9,
+          stationKey: 'รับเรื่องรังวัดชั้น 2',
+          label: '9. รับเรื่องรังวัดชั้น 2'
+        });
+      }
+
+      const currentStep = detail.step;
+
+      document.getElementById("stationStepsList").innerHTML = stepsToRender.map((s, idx) => {
+        const isLast = idx === stepsToRender.length - 1;
+        const targetKey = s.step === 4
+          ? (STATION_DETAILS[activeStatus]?.step === 4 ? activeStatus : s.stationKey)
+          : s.stationKey;
+        const stationMeta = STATION_DETAILS[targetKey] || detail;
+
+        const stepDescription = (s.step === currentStep)
+          ? activeDescText
+          : (stationDescs[targetKey] || stationMeta.desc || '');
+
+        const isCompleted = isSurveyFloor2
+          ? (s.step <= 3)
+          : (s.step < currentStep);
+        const isCurrent = (s.step === currentStep);
+
+        const connectorLine = isLast
+          ? ''
+          : `<span class="absolute left-[13px] top-7 bottom-0 w-0.5 ${isCompleted ? 'bg-emerald-400' : 'bg-slate-200'}"></span>`;
+
+        if (isCompleted) {
+          return `
+            <div class="relative pl-9 pb-4 ${isLast ? 'pb-0' : ''}">
+              ${connectorLine}
+              <span class="absolute left-0 top-0.5 w-7 h-7 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs shadow-2xs">
+                <i class="fa-solid fa-check"></i>
+              </span>
+              <div class="pt-0.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-slate-600">${escapeHtml(s.label)}</span>
+                  <span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">เสร็จสิ้น</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-0.5 leading-relaxed">${escapeHtml(stepDescription)}</p>
+              </div>
+            </div>
+          `;
+        } else if (isCurrent) {
+          const stepTitle = s.step === 4 ? `4. ${activeStatus}` : s.label;
+          const activeCircleClass = isFinal
+            ? 'bg-emerald-600 ring-4 ring-emerald-100'
+            : (isWaitingCall ? 'bg-amber-500 ring-4 ring-amber-100' : 'bg-indigo-600 ring-4 ring-indigo-100');
+          const activeBoxClass = isFinal
+            ? 'bg-emerald-50/90 border-emerald-200'
+            : (isWaitingCall ? 'bg-amber-50/90 border-amber-200' : 'bg-indigo-50/90 border-indigo-200');
+          const activeTitleClass = isFinal
+            ? 'text-emerald-800'
+            : (isWaitingCall ? 'text-amber-800' : 'text-indigo-800');
+          const activeBadgeClass = isFinal
+            ? 'bg-emerald-600 text-white'
+            : (isWaitingCall ? 'bg-amber-500 text-white' : 'bg-indigo-600 text-white');
+          const activeDescClass = isFinal
+            ? 'text-emerald-700'
+            : (isWaitingCall ? 'text-amber-700/90' : 'text-indigo-700/90');
+
+          return `
+            <div class="relative pl-9 pb-4 ${isLast ? 'pb-0' : ''}">
+              ${connectorLine}
+              <span class="absolute left-0 top-0.5 w-7 h-7 rounded-full ${activeCircleClass} text-white flex items-center justify-center text-xs shadow-sm animate-pulse">
+                <i class="fa-solid ${detail.icon}"></i>
+              </span>
+              <div class="p-3 rounded-xl border ${activeBoxClass} shadow-2xs">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-extrabold ${activeTitleClass}">${escapeHtml(stepTitle)}</span>
+                  <span class="text-[10px] font-extrabold ${activeBadgeClass} px-2 py-0.5 rounded-full shrink-0">
+                    ${isFinal ? 'เสร็จสิ้น' : (isWaitingCall ? 'รอเรียกคิว' : 'กำลังดำเนินการ')}
+                  </span>
+                </div>
+                <p class="text-xs ${activeDescClass} font-medium mt-1 leading-relaxed">${escapeHtml(stepDescription)}</p>
+              </div>
+            </div>
+          `;
+        } else {
+          return `
+            <div class="relative pl-9 pb-4 ${isLast ? 'pb-0' : ''}">
+              ${connectorLine}
+              <span class="absolute left-0 top-0.5 w-7 h-7 rounded-full bg-white border-2 border-slate-300 text-slate-500 font-bold flex items-center justify-center text-[11px]">
+                ${s.step}
+              </span>
+              <div class="pt-0.5">
+                <span class="text-xs font-semibold text-slate-500 block">${escapeHtml(s.label)}</span>
+                <p class="text-[11px] text-slate-400 mt-0.5 leading-relaxed">${escapeHtml(stepDescription)}</p>
+              </div>
+            </div>
+          `;
+        }
+      }).join('');
+    }
+  </script>
+</body>
+</html>
