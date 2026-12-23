@@ -99,7 +99,7 @@
       <p class="text-xs font-medium text-slate-400">กำลังดึงข้อมูลสถานะคิวล่าสุด...</p>
     </div>
 
-    <!-- การ์ดแสดงสถานะคิวที่เหลือและประวัติการเรียกจากกรมที่ดิน -->
+    <!-- การ์ดแสดงสถานะคิวที่เหลือและประวัติการเรียกจริงจากกรมที่ดิน -->
     <div id="queueMonitorCard" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200/70 overflow-hidden mb-5">
       <div class="bg-slate-50/90 px-4 py-2 border-b border-slate-100 flex items-center justify-between text-[11px]">
         <span class="font-bold text-slate-500 flex items-center gap-1.5">
@@ -135,8 +135,8 @@
 
       <div class="p-5">
         <div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
-          <span class="text-xs sm:text-sm font-semibold text-slate-500">ประวัติการเรียก (หมวดนี้)</span>
-          <span class="text-[10px] font-medium text-slate-400">เวลาเรียก • ระยะเวลาดำเนินการ • ช่อง</span>
+          <span class="text-xs sm:text-sm font-semibold text-slate-500">ประวัติการเรียกจริง (กรมที่ดิน)</span>
+          <span class="text-[10px] font-medium text-slate-400">เวลาเรียกจริง • ระยะเวลา • ช่อง</span>
         </div>
         <div id="monHistoryList" class="divide-y divide-slate-100 pt-1">
           <div class="py-4 text-center text-xs text-slate-400">ยังไม่มีประวัติการเรียกคิวในหมวดนี้</div>
@@ -144,7 +144,7 @@
       </div>
     </div>
 
-    <!-- การ์ดแสดงจุดบริการปัจจุบันและเส้นไทม์ไลน์ขั้นตอนทั้งหมด -->
+    <!-- การ์ดแสดงจุดบริการปัจจุบัน สรุประยะเวลาทำคิว และไทม์ไลน์ขั้นตอนทั้งหมด -->
     <div id="timelineCard" class="hidden bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200/60 space-y-5">
       <div class="flex justify-between items-center bg-slate-50 border border-slate-100 p-3.5 rounded-xl">
         <div>
@@ -156,6 +156,7 @@
         </div>
       </div>
 
+      <!-- กล่องจุดบริการปัจจุบัน -->
       <div id="currentStationBox" class="p-4 rounded-2xl border-2 border-indigo-500 bg-indigo-50/50 text-center space-y-1.5">
         <div class="flex items-center justify-center gap-2">
           <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">จุดบริการปัจจุบันของท่าน</span>
@@ -171,11 +172,45 @@
         <div id="citizenCountdownBox" class="hidden pt-2">
           <span class="inline-flex items-center gap-1.5 bg-white border border-indigo-200 text-indigo-700 text-xs font-extrabold px-3 py-1 rounded-full shadow-2xs">
             <i class="fa-solid fa-hourglass-half animate-spin"></i>
-            เวลาดำเนินการโดยประมาณ: <span id="citizenCountdownText" class="font-mono">--:--</span>
+            เวลาดำเนินการจุดนี้โดยประมาณ: <span id="citizenCountdownText" class="font-mono">--:--</span>
           </span>
         </div>
       </div>
 
+      <!-- ===================================================================== -->
+      <!-- กล่องสรุประยะเวลาการทำคิวนี้ (เวลาเรียกคิวจริงกรมที่ดิน -> รับโฉนด เสร็จสิ้น) -->
+      <!-- ===================================================================== -->
+      <div id="serviceDurationSummaryBox" class="rounded-2xl border border-slate-200 bg-slate-50/90 p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2 border-b border-slate-200/80 pb-2">
+          <span class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+            <i class="fa-solid fa-stopwatch text-indigo-600"></i>
+            <span>สรุประยะเวลาการทำคิวนี้</span>
+          </span>
+          <span id="serviceDurationBadge" class="text-[10px] font-extrabold bg-indigo-100 text-indigo-700 px-2.5 py-0.5 rounded-full">
+            กำลังนับเวลา...
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 text-xs">
+          <div class="bg-white border border-slate-200/80 rounded-xl p-2.5">
+            <span id="summaryStartCaption" class="text-[10px] font-bold text-slate-400 block">เวลาเริ่มต้น (เรียกคิวจริงกรมที่ดิน)</span>
+            <span id="summaryStartTimeText" class="text-sm font-black text-slate-800 mt-0.5 block">-</span>
+          </div>
+          <div class="bg-white border border-slate-200/80 rounded-xl p-2.5">
+            <span class="text-[10px] font-bold text-slate-400 block">เวลาเสร็จสิ้น (รับโฉนดที่ดิน)</span>
+            <span id="summaryEndTimeText" class="text-sm font-black text-slate-800 mt-0.5 block">กำลังดำเนินการ...</span>
+          </div>
+        </div>
+
+        <div id="summaryTotalBanner" class="bg-white border border-indigo-200 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-slate-600">ระยะเวลาดำเนินการรวม:</span>
+          <span id="summaryTotalDurationText" class="text-base sm:text-lg font-black text-indigo-700 font-mono">
+            รอเรียกคิวจากกรมที่ดิน
+          </span>
+        </div>
+      </div>
+
+      <!-- ไทม์ไลน์ขั้นตอนทั้งหมด -->
       <div class="pt-1">
         <div class="flex items-center gap-2 text-xs font-extrabold text-slate-700 mb-3.5 px-0.5">
           <i class="fa-solid fa-timeline text-indigo-600"></i>
@@ -215,7 +250,7 @@
     // =========================================================================
     // ตั้งค่า URL ของ Google Apps Script Web App สำหรับเชื่อมต่อฐานข้อมูลจาก GitHub
     // =========================================================================
-    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwcrdvQKcS0iAf_Nsvv6C240ybJscOGZCzcYb_MmmlE-3cE5af9gUB7wWM-l5tvhUnRPA/exec';
+    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwZYCmkn0fLQiZsySUHrJNN7qmyTPFhJLJoEW-a10Bc6vMj6aaItHHRhPkwUsS4b-e7pg/exec';
 
     const STORAGE_QUEUE_KEY = 'maetha_tracked_queue_no';
     const STORAGE_STATUS_KEY = 'maetha_tracked_last_status';
@@ -231,6 +266,14 @@
     let lastNotifiedCallQueue = null;
     let activeEndTimeMs = 0;
     let triggeredExpiryPoll = false;
+
+    // ตัวแปรติดตามเวลาเริ่มต้นจริง (จากกรมที่ดิน) และเวลาเสร็จสิ้น (รับโฉนด เสร็จสิ้น)
+    let queueDolStartMs = 0;
+    let queueDolStartLabel = '';
+    let queueFallbackStartMs = 0;
+    let queueFallbackStartLabel = '';
+    let queueCompletedEndMs = 0;
+    let queueCompletedEndLabel = '';
 
     let isVoiceEnabled = localStorage.getItem(STORAGE_VOICE_KEY) !== 'false';
     let cachedThaiVoice = null;
@@ -261,7 +304,6 @@
     async function callBackendApi(action, payload = {}) {
       const gasUrl = getEffectiveGasUrl();
 
-      // กรณีเปิดบน GitHub Pages หรือเว็บภายนอก -> เรียกผ่าน Web App API URL
       if (gasUrl) {
         const response = await fetch(gasUrl, {
           method: 'POST',
@@ -274,7 +316,6 @@
         return await response.json();
       }
 
-      // กรณีเปิดภายใน Google Apps Script โดยตรง
       if (typeof google !== 'undefined' && google.script && google.script.run) {
         return new Promise((resolve, reject) => {
           const runner = google.script.run
@@ -313,7 +354,45 @@
 
     function formatThaiClock(tsMs) {
       const d = tsMs ? new Date(tsMs) : new Date();
-      return d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
+      return d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' น.';
+    }
+
+    function formatDurationThai(diffMs) {
+      const safeMs = Math.max(0, Number(diffMs) || 0);
+      const totalSec = Math.floor(safeMs / 1000);
+      const hours = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+
+      if (hours > 0) {
+        return `${hours} ชั่วโมง ${mins} นาที ${secs} วินาที`;
+      }
+      if (mins > 0) {
+        return `${mins} นาที ${secs} วินาที`;
+      }
+      return `${secs} วินาที`;
+    }
+
+    function getTodayDateKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getCachedQueueTimestamps(qNo) {
+      if (!qNo) return {};
+      try {
+        return JSON.parse(localStorage.getItem(`maetha_q_times_${getTodayDateKey()}_${qNo}`)) || {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveCachedQueueTimestamps(qNo, patch) {
+      if (!qNo) return;
+      const key = `maetha_q_times_${getTodayDateKey()}_${qNo}`;
+      const existing = getCachedQueueTimestamps(qNo);
+      const merged = { ...existing, ...patch };
+      localStorage.setItem(key, JSON.stringify(merged));
     }
 
     function toggleStreamDebug() {
@@ -675,8 +754,96 @@
     }
 
     // =========================================================================
-    // ระบบอ่านสตรีมคิวกรมที่ดิน (queue_stream/532)
+    // ดึงและแปลงเวลาเรียกคิวจริงจากกรมที่ดิน (queue_stream/532)
     // =========================================================================
+    function extractDolRealCallTime(itemObj, listDateStr) {
+      if (!itemObj || typeof itemObj !== 'object') {
+        return { timestampMs: 0, timeLabel: '', hasRealTime: false };
+      }
+
+      const candidateKeys = [
+        'callTime', 'timeCall', 'time', 'callDate', 'updateTime',
+        'updateDate', 'startTime', 'createDate', 'createdDate',
+        'dateTime', 'timestamp', 'calledAt'
+      ];
+
+      let rawVal = null;
+      for (const k of candidateKeys) {
+        if (itemObj[k] !== undefined && itemObj[k] !== null && String(itemObj[k]).trim() !== '') {
+          rawVal = itemObj[k];
+          break;
+        }
+      }
+
+      if (rawVal === null) {
+        return { timestampMs: 0, timeLabel: '', hasRealTime: false };
+      }
+
+      // กรณีเป็นตัวเลข Timestamp (วินาที หรือ มิลลิวินาที)
+      if (typeof rawVal === 'number' || /^\d{10,13}$/.test(String(rawVal).trim())) {
+        let num = Number(rawVal);
+        if (num < 1e12) num = num * 1000;
+        const d = new Date(num);
+        if (!isNaN(d.getTime())) {
+          return {
+            timestampMs: d.getTime(),
+            timeLabel: formatThaiClock(d.getTime()),
+            hasRealTime: true
+          };
+        }
+      }
+
+      const strVal = String(rawVal).trim();
+
+      // แยกวันที่ฐานจาก listDateStr หรือจาก strVal (รองรับทั้ง ค.ศ. และ พ.ศ.)
+      let baseDateIso = getTodayDateKey();
+      const dateMatch = (strVal + ' ' + String(listDateStr || '')).match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})|(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+      if (dateMatch) {
+        let y, m, d;
+        if (dateMatch[1]) {
+          d = Number(dateMatch[1]);
+          m = Number(dateMatch[2]);
+          y = Number(dateMatch[3]);
+        } else {
+          y = Number(dateMatch[4]);
+          m = Number(dateMatch[5]);
+          d = Number(dateMatch[6]);
+        }
+        if (y > 2400) y -= 543;
+        if (y >= 2020 && m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+          baseDateIso = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        }
+      }
+
+      // ดึงเวลา HH:mm หรือ HH:mm:ss
+      const timeMatch = strVal.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+      if (timeMatch) {
+        const hh = String(timeMatch[1]).padStart(2, '0');
+        const mm = String(timeMatch[2]).padStart(2, '0');
+        const ss = String(timeMatch[3] || '00').padStart(2, '0');
+        const parsedDate = new Date(`${baseDateIso}T${hh}:${mm}:${ss}+07:00`);
+        if (!isNaN(parsedDate.getTime())) {
+          return {
+            timestampMs: parsedDate.getTime(),
+            timeLabel: `${hh}:${mm}:${ss} น.`,
+            hasRealTime: true
+          };
+        }
+      }
+
+      // กรณีเป็น ISO Date String
+      const isoDate = new Date(strVal);
+      if (!isNaN(isoDate.getTime())) {
+        return {
+          timestampMs: isoDate.getTime(),
+          timeLabel: formatThaiClock(isoDate.getTime()),
+          hasRealTime: true
+        };
+      }
+
+      return { timestampMs: 0, timeLabel: '', hasRealTime: false };
+    }
+
     function setStreamBadgeState(state) {
       const badge = document.getElementById('dolStreamBadge');
       if (!badge) return;
@@ -794,10 +961,15 @@
         const cNo = String(it.counterNo || '-').replace('ช่องบริการ ', '').trim() || '-';
         const ord = (it.order !== undefined && !isNaN(Number(it.order))) ? Number(it.order) : idx;
         if (!qNo || qNo === '532') return;
+
+        const realTimeInfo = extractDolRealCallTime(it, dateStr);
         mapByOrder.set(`${ord}_${qNo}_${cNo}`, {
           queueNo: qNo,
           counterNo: cNo,
-          order: ord
+          order: ord,
+          dolTimestampMs: realTimeInfo.timestampMs,
+          dolTimeLabel: realTimeInfo.timeLabel,
+          hasRealDolTime: realTimeInfo.hasRealTime
         });
       });
 
@@ -833,21 +1005,45 @@
         const ord = item.order;
         const cat = getQueueCategoryKey(qNo);
 
-        if (lookupQueueNo && qNo === lookupQueueNo) {
-          userQueueWasCalledInStream = true;
-        }
-
         const orderUniqueKey = `${dateStr}_${ord}_${qNo}_${cNo}`;
         const isBrandNewCall = !isInitialSnapshot && !seenStreamOrders.has(orderUniqueKey);
         seenStreamOrders.add(orderUniqueKey);
 
         const existingItem = allStreamHistory.find(h => h.queueNo === qNo && h.counterNo === cNo);
-        const itemTsMs = isBrandNewCall
-          ? batchBaseMs
-          : (existingItem && existingItem.timestampMs ? existingItem.timestampMs : (batchBaseMs + ord));
-        const timeLabel = isBrandNewCall
-          ? formatThaiClock(batchBaseMs)
-          : (existingItem && existingItem.time ? existingItem.time : formatThaiClock(batchBaseMs));
+
+        // กำหนดเวลาเรียกคิวจริงจากกรมที่ดินตามลำดับความแม่นยำ:
+        // 1. ฟิลด์เวลาที่กรมที่ดินส่งมาโดยตรง (item.hasRealDolTime)
+        // 2. เวลาที่ดักจับได้สดขณะสตรีมเรียกคิว (isBrandNewCall)
+        // 3. เวลาที่เคยบันทึกไว้แล้วใน Google Sheets หรือหน่วยความจำ (existingItem)
+        let itemTsMs = 0;
+        let timeLabel = '';
+
+        if (item.hasRealDolTime && item.dolTimestampMs > 0) {
+          itemTsMs = item.dolTimestampMs;
+          timeLabel = item.dolTimeLabel;
+        } else if (isBrandNewCall) {
+          itemTsMs = batchBaseMs;
+          timeLabel = formatThaiClock(batchBaseMs);
+        } else if (existingItem && existingItem.timestampMs > 0) {
+          itemTsMs = existingItem.timestampMs;
+          timeLabel = existingItem.time;
+        } else {
+          itemTsMs = 0;
+          timeLabel = `ลำดับเรียก #${ord}`;
+        }
+
+        if (lookupQueueNo && qNo === lookupQueueNo) {
+          userQueueWasCalledInStream = true;
+          if (itemTsMs > 0 && (!queueDolStartMs || itemTsMs < queueDolStartMs)) {
+            queueDolStartMs = itemTsMs;
+            queueDolStartLabel = timeLabel;
+            saveCachedQueueTimestamps(lookupQueueNo, {
+              dolStartMs: queueDolStartMs,
+              dolStartLabel: queueDolStartLabel
+            });
+            updateServiceDurationSummaryUI();
+          }
+        }
 
         const existingIdx = allStreamHistory.findIndex(h => h.queueNo === qNo && h.counterNo === cNo && h.order === ord);
         if (existingIdx !== -1) {
@@ -863,7 +1059,7 @@
           timestampMs: itemTsMs
         });
 
-        const syncKey = `${dateStr}_${qNo}_${cNo}`;
+        const syncKey = `${dateStr}_${qNo}_${cNo}_${itemTsMs > 0 ? 'TS' : 'NO'}`;
         if (!syncedStreamKeys.has(syncKey)) {
           syncedStreamKeys.add(syncKey);
           newItemsForSheet.push({
@@ -890,13 +1086,14 @@
       } else if (userQueueWasCalledInStream && lookupQueueNo && (lastKnownStatus === 'ห้องสารบบ' || lastKnownStatus === 'รอเจ้าหน้าที่เรียกคิวเข้าช่องบริการ')) {
         const matched = items.find(it => it.queueNo === lookupQueueNo);
         if (matched) {
+          const hitTs = matched.dolTimestampMs > 0 ? matched.dolTimestampMs : Date.now();
           callBackendApi('recordLiveQueueBatch', {
             items: [{
               queueNo: matched.queueNo,
               counterNo: matched.counterNo,
               order: matched.order,
-              timeLabel: formatThaiClock(Date.now()),
-              timestampMs: Date.now()
+              timeLabel: matched.dolTimeLabel || formatThaiClock(hitTs),
+              timestampMs: hitTs
             }]
           })
             .then(() => pollQueueStatus())
@@ -918,6 +1115,22 @@
       const categoryHistory = allStreamHistory
         .filter(item => item.category === userCategory)
         .slice(0, 10);
+
+      // ตรวจสอบว่าคิวของผู้ใช้ปรากฏในประวัติการเรียกของกรมที่ดินแล้วหรือไม่ เพื่อดึงเวลาเริ่มต้นจริง
+      const userCallRecords = allStreamHistory.filter(item => item.queueNo === lookupQueueNo && item.timestampMs > 0);
+      if (userCallRecords.length > 0) {
+        userCallRecords.sort((a, b) => a.timestampMs - b.timestampMs);
+        const earliestCall = userCallRecords[0];
+        if (!queueDolStartMs || earliestCall.timestampMs < queueDolStartMs) {
+          queueDolStartMs = earliestCall.timestampMs;
+          queueDolStartLabel = earliestCall.time;
+          saveCachedQueueTimestamps(lookupQueueNo, {
+            dolStartMs: queueDolStartMs,
+            dolStartLabel: queueDolStartLabel
+          });
+          updateServiceDurationSummaryUI();
+        }
+      }
 
       const sameTypeList = categoryHistory.filter(item => item.queueNo.includes('Z') === userIsOnlineZ);
       const refItem = sameTypeList.length > 0 ? sameTypeList[0] : (categoryHistory[0] || null);
@@ -958,6 +1171,71 @@
         statusType: statusType,
         history: categoryHistory
       });
+    }
+
+    // =========================================================================
+    // อัปเดตการ์ดสรุประยะเวลาการทำคิวนี้ (เวลาเรียกคิวจริงกรมที่ดิน -> รับโฉนด เสร็จสิ้น)
+    // =========================================================================
+    function updateServiceDurationSummaryUI() {
+      const box = document.getElementById('serviceDurationSummaryBox');
+      const badge = document.getElementById('serviceDurationBadge');
+      const startCaption = document.getElementById('summaryStartCaption');
+      const startText = document.getElementById('summaryStartTimeText');
+      const endText = document.getElementById('summaryEndTimeText');
+      const totalBanner = document.getElementById('summaryTotalBanner');
+      const totalText = document.getElementById('summaryTotalDurationText');
+      if (!box || !startText || !endText || !totalText) return;
+
+      const isCompleted = lastKnownStatus === 'รับโฉนด เสร็จสิ้น';
+      const hasDolStart = queueDolStartMs > 0;
+      const effectiveStartMs = hasDolStart ? queueDolStartMs : queueFallbackStartMs;
+      const effectiveStartLabel = hasDolStart
+        ? (queueDolStartLabel || formatThaiClock(queueDolStartMs))
+        : (queueFallbackStartLabel || (queueFallbackStartMs > 0 ? formatThaiClock(queueFallbackStartMs) : 'รอเรียกคิว'));
+
+      if (startCaption) {
+        startCaption.innerText = hasDolStart
+          ? 'เวลาเริ่มต้น (เรียกคิวจริงกรมที่ดิน)'
+          : 'เวลารับเรื่อง (รอเรียกคิวกรมที่ดิน)';
+      }
+      startText.innerText = effectiveStartLabel;
+
+      if (isCompleted) {
+        const finalEndMs = queueCompletedEndMs > 0 ? queueCompletedEndMs : Date.now();
+        const finalEndLabel = queueCompletedEndLabel || formatThaiClock(finalEndMs);
+
+        box.className = 'rounded-2xl border-2 border-emerald-400 bg-emerald-50/70 p-4 space-y-3';
+        badge.className = 'text-[10px] font-extrabold bg-emerald-600 text-white px-2.5 py-0.5 rounded-full';
+        badge.innerText = 'เสร็จสิ้นกระบวนการ';
+
+        endText.className = 'text-sm font-black text-emerald-700 mt-0.5 block';
+        endText.innerText = finalEndLabel;
+
+        totalBanner.className = 'bg-white border border-emerald-300 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-2xs';
+        totalText.className = 'text-base sm:text-lg font-black text-emerald-700 font-mono';
+
+        if (effectiveStartMs > 0 && finalEndMs >= effectiveStartMs) {
+          totalText.innerText = formatDurationThai(finalEndMs - effectiveStartMs);
+        } else {
+          totalText.innerText = 'เสร็จสิ้นแล้ว';
+        }
+      } else {
+        box.className = 'rounded-2xl border border-slate-200 bg-slate-50/90 p-4 space-y-3';
+        badge.className = 'text-[10px] font-extrabold bg-indigo-100 text-indigo-700 px-2.5 py-0.5 rounded-full animate-pulse';
+        badge.innerText = 'กำลังนับเวลา...';
+
+        endText.className = 'text-sm font-bold text-slate-500 mt-0.5 block';
+        endText.innerText = 'กำลังดำเนินการ...';
+
+        totalBanner.className = 'bg-white border border-indigo-200 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2';
+        totalText.className = 'text-base sm:text-lg font-black text-indigo-700 font-mono';
+
+        if (effectiveStartMs > 0) {
+          totalText.innerText = formatDurationThai(Date.now() - effectiveStartMs);
+        } else {
+          totalText.innerText = 'รอเรียกคิวจากกรมที่ดิน';
+        }
+      }
     }
 
     // =========================================================================
@@ -1029,6 +1307,15 @@
       if (savedQueue) {
         lookupQueueNo = savedQueue;
         lastKnownStatus = savedStatus || null;
+
+        const cachedTimes = getCachedQueueTimestamps(savedQueue);
+        queueDolStartMs = Number(cachedTimes.dolStartMs) || 0;
+        queueDolStartLabel = cachedTimes.dolStartLabel || '';
+        queueFallbackStartMs = Number(cachedTimes.fallbackStartMs) || 0;
+        queueFallbackStartLabel = cachedTimes.fallbackStartLabel || '';
+        queueCompletedEndMs = Number(cachedTimes.completedEndMs) || 0;
+        queueCompletedEndLabel = cachedTimes.completedEndLabel || '';
+
         document.getElementById('queueField').value = savedQueue;
         updateRememberedBanner(savedQueue);
         updateDolScreenLink(savedQueue, '');
@@ -1085,6 +1372,7 @@
       resetTracking(true);
     }
 
+    // อัปเดตตัวนับเวลาทั้งเวลาจุดบริการปัจจุบัน และตัวนับระยะเวลาทำคิวทั้งหมดทุก 1 วินาที
     setInterval(() => {
       const box = document.getElementById('citizenCountdownBox');
       const txt = document.getElementById('citizenCountdownText');
@@ -1094,13 +1382,17 @@
           triggeredExpiryPoll = true;
           pollQueueStatus();
         }
-        return;
+      } else {
+        const diffSec = Math.floor((activeEndTimeMs - Date.now()) / 1000);
+        const mins = Math.floor(diffSec / 60);
+        const secs = diffSec % 60;
+        txt.innerText = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')} นาที`;
+        box.classList.remove('hidden');
       }
-      const diffSec = Math.floor((activeEndTimeMs - Date.now()) / 1000);
-      const mins = Math.floor(diffSec / 60);
-      const secs = diffSec % 60;
-      txt.innerText = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')} นาที`;
-      box.classList.remove('hidden');
+
+      if (lookupQueueNo && lastKnownStatus && lastKnownStatus !== 'รับโฉนด เสร็จสิ้น') {
+        updateServiceDurationSummaryUI();
+      }
     }, 1000);
 
     function showCustomModal(title, message, type) {
@@ -1156,6 +1448,13 @@
       activeEndTimeMs = 0;
       triggeredExpiryPoll = false;
 
+      queueDolStartMs = 0;
+      queueDolStartLabel = '';
+      queueFallbackStartMs = 0;
+      queueFallbackStartLabel = '';
+      queueCompletedEndMs = 0;
+      queueCompletedEndLabel = '';
+
       if (clearStorage) {
         localStorage.removeItem(STORAGE_QUEUE_KEY);
         localStorage.removeItem(STORAGE_STATUS_KEY);
@@ -1186,6 +1485,14 @@
       lastNotifiedCallQueue = null;
       activeEndTimeMs = 0;
       triggeredExpiryPoll = false;
+
+      const cachedTimes = getCachedQueueTimestamps(value);
+      queueDolStartMs = Number(cachedTimes.dolStartMs) || 0;
+      queueDolStartLabel = cachedTimes.dolStartLabel || '';
+      queueFallbackStartMs = Number(cachedTimes.fallbackStartMs) || 0;
+      queueFallbackStartLabel = cachedTimes.fallbackStartLabel || '';
+      queueCompletedEndMs = Number(cachedTimes.completedEndMs) || 0;
+      queueCompletedEndLabel = cachedTimes.completedEndLabel || '';
 
       localStorage.setItem(STORAGE_QUEUE_KEY, value);
       localStorage.removeItem(STORAGE_STATUS_KEY);
@@ -1293,12 +1600,18 @@
           }
         }
 
+        const isUserRow = lookupQueueNo && item.queueNo === lookupQueueNo;
+        const rowHighlight = isUserRow ? 'bg-indigo-50/70 -mx-2 px-2 rounded-xl' : '';
+
         return `
-          <div class="grid grid-cols-3 items-center py-2.5 gap-1">
+          <div class="grid grid-cols-3 items-center py-2.5 gap-1 ${rowHighlight}">
             <div class="text-left">
-              <div class="text-sm font-bold text-slate-800 leading-tight">คิว ${escapeHtml(item.queueNo)}</div>
-              <div class="text-[11px] text-slate-400 font-medium mt-0.5">
-                <i class="fa-regular fa-clock mr-0.5"></i> ${escapeHtml(item.time)}
+              <div class="text-sm font-bold text-slate-800 leading-tight flex items-center gap-1">
+                <span>คิว ${escapeHtml(item.queueNo)}</span>
+                ${isUserRow ? '<span class="text-[9px] font-extrabold bg-indigo-600 text-white px-1.5 py-0.2 rounded-full">คิวท่าน</span>' : ''}
+              </div>
+              <div class="text-[11px] text-slate-500 font-semibold mt-0.5">
+                <i class="fa-regular fa-clock text-indigo-500 mr-0.5"></i> ${escapeHtml(item.time)}
               </div>
             </div>
             <div class="text-center">
@@ -1328,6 +1641,28 @@
 
       updateDolScreenLink(data.queueNo, data.counter);
 
+      // ซิงก์เวลาเรียกคิวจริงจากกรมที่ดินที่บันทึกใน Google Sheets
+      if (data.dolCallTimestampMs && Number(data.dolCallTimestampMs) > 0) {
+        const srvDolTs = Number(data.dolCallTimestampMs);
+        if (!queueDolStartMs || srvDolTs < queueDolStartMs) {
+          queueDolStartMs = srvDolTs;
+          queueDolStartLabel = data.dolCallTime || formatThaiClock(srvDolTs);
+          saveCachedQueueTimestamps(data.queueNo, {
+            dolStartMs: queueDolStartMs,
+            dolStartLabel: queueDolStartLabel
+          });
+        }
+      }
+
+      if (data.startTimestampMs && Number(data.startTimestampMs) > 0) {
+        queueFallbackStartMs = Number(data.startTimestampMs);
+        queueFallbackStartLabel = data.startTimeLabel || formatThaiClock(queueFallbackStartMs);
+        saveCachedQueueTimestamps(data.queueNo, {
+          fallbackStartMs: queueFallbackStartMs,
+          fallbackStartLabel: queueFallbackStartLabel
+        });
+      }
+
       if (data.displayStats) {
         const userCat = getQueueCategoryKey(data.queueNo);
         const sheetHist = Array.isArray(data.displayStats.history) ? data.displayStats.history : [];
@@ -1348,7 +1683,7 @@
           } else {
             sheetHist.forEach(sh => {
               const found = allStreamHistory.find(m => m.category === userCat && m.queueNo === sh.queueNo && m.counterNo === sh.counterNo);
-              if (found && sh.timestampMs) {
+              if (found && sh.timestampMs && Number(sh.timestampMs) > 0) {
                 found.time = sh.time;
                 found.timestampMs = Number(sh.timestampMs);
               }
@@ -1372,6 +1707,21 @@
       }
       activeEndTimeMs = newEndMs;
 
+      // หากเข้าสู่สถานะ "รับโฉนด เสร็จสิ้น" ให้บันทึกเวลาสิ้นสุดและหยุดการนับเวลาทันที
+      if (activeStatus === 'รับโฉนด เสร็จสิ้น') {
+        if (data.completedTimestampMs && Number(data.completedTimestampMs) > 0) {
+          queueCompletedEndMs = Number(data.completedTimestampMs);
+          queueCompletedEndLabel = data.completedTimeLabel || formatThaiClock(queueCompletedEndMs);
+        } else if (!queueCompletedEndMs) {
+          queueCompletedEndMs = Date.now();
+          queueCompletedEndLabel = formatThaiClock(queueCompletedEndMs);
+        }
+        saveCachedQueueTimestamps(data.queueNo, {
+          completedEndMs: queueCompletedEndMs,
+          completedEndLabel: queueCompletedEndLabel
+        });
+      }
+
       const detail = STATION_DETAILS[activeStatus] || STATION_DETAILS['ประชาสัมพันธ์'];
       const stationDescs = data.stationDescriptions || {};
       const activeDescText = (stationDescs[activeStatus] || data.description || detail.desc || '').trim();
@@ -1382,10 +1732,17 @@
       if (effectivePrevStatus && effectivePrevStatus !== activeStatus) {
         const alertTitle = `อัปเดตสถานะคิว ${data.queueNo}: ${activeStatus}`;
         const bodyText = activeDescText || detail.notify;
-        const spokenText = sanitizeSpeechText(`หมายเลขคิว ${formatQueueForSpeech(data.queueNo)}  สถานะ ${activeStatus}  ${bodyText}`);
+
+        let spokenText = `หมายเลขคิว ${formatQueueForSpeech(data.queueNo)}  สถานะ ${activeStatus}  ${bodyText}`;
+        if (activeStatus === 'รับโฉนด เสร็จสิ้น' && (queueDolStartMs > 0 || queueFallbackStartMs > 0)) {
+          const stMs = queueDolStartMs > 0 ? queueDolStartMs : queueFallbackStartMs;
+          const enMs = queueCompletedEndMs > 0 ? queueCompletedEndMs : Date.now();
+          const durText = formatDurationThai(enMs - stMs);
+          spokenText += `  ใช้ระยะเวลาดำเนินการทั้งหมด ${durText}`;
+        }
 
         showCustomModal("อัปเดตสถานะคิวบริการ", bodyText, "success");
-        triggerDeviceStatusAlert(alertTitle, bodyText, spokenText);
+        triggerDeviceStatusAlert(alertTitle, bodyText, sanitizeSpeechText(spokenText));
       } else if (isInitialSearchResult) {
         speakCitizenQueueStatus(data.queueNo, activeStatus, activeDescText || detail.desc);
       }
@@ -1394,6 +1751,8 @@
       lastKnownDescription = activeDescText || detail.desc;
       localStorage.setItem(STORAGE_QUEUE_KEY, data.queueNo);
       localStorage.setItem(STORAGE_STATUS_KEY, activeStatus);
+
+      updateServiceDurationSummaryUI();
 
       if (activeStatus === 'รับโฉนด เสร็จสิ้น') {
         if (pollerTimer) {
